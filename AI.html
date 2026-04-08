@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scriptable=no">
+    <title>Axis NEO · GTA5 菜单脚本 | 流畅操控 · 原生适配 Lexis & Cherax</title>
+    <!-- 引入现代字体与图标库 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- GSAP + ScrollTrigger 用于流畅滚动动画 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 官网整体暗色调：高级黑灰质感，突显科技感与脚本专业度 */
+        body {
+            background-color: #0A0A0F;
+            font-family: 'Inter', sans-serif;
+            color: #E8E9F0;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* 自定义暗色滚动条 */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #14141C;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #454B6E;
+            border-radius: 8px;
+        }
+
+        /* 动态背景层 (深邃光影) */
+        .dark-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            background: radial-gradient(circle at 30% 20%, rgba(40, 35, 70, 0.5) 0%, #0A0A0F 90%);
+        }
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 5%;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* 玻璃卡片 (暗色高级) - 移除hover位移，避免模块跳动 */
+        .glass-card {
+            background: rgba(15, 15, 25, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(100, 100, 150, 0.3);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .glass-card:hover {
+            border-color: rgba(160, 130, 230, 0.6);
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.5);
+        }
+
+        /* 按钮风格 —— 强调鼠标交互，触感明显 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 28px;
+            border-radius: 48px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            cursor: pointer;
+            border: none;
+            background: rgba(30, 30, 45, 0.8);
+            backdrop-filter: blur(4px);
+            color: #F0EFFF;
+            border: 1px solid rgba(120, 100, 200, 0.4);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #5F4BDE, #8B6FE8);
+            border: none;
+            box-shadow: 0 8px 18px rgba(90, 60, 200, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+            box-shadow: 0 12px 22px rgba(120, 70, 230, 0.4);
+        }
+        .btn-outline:hover {
+            background: rgba(100, 80, 200, 0.2);
+            border-color: #A387FF;
+            transform: scale(1.02);
+        }
+
+        /* 导航栏 */
+        nav {
+            padding: 28px 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            border-bottom: 1px solid rgba(100, 100, 140, 0.3);
+        }
+        .logo {
+            font-size: 1.9rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #CDC6FF, #A48FFF);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .logo span {
+            font-size: 0.9rem;
+            background: none;
+            -webkit-background-clip: unset;
+            color: #8A7AD5;
+        }
+        .nav-links {
+            display: flex;
+            gap: 2.2rem;
+            align-items: center;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: #CBCBE8;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+        .nav-links a:hover {
+            color: #C2ADFF;
+        }
+
+        /* Hero区域 */
+        .hero {
+            padding: 80px 0 60px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 45px;
+        }
+        .hero-left {
+            flex: 1.3;
+        }
+        .hero-left h1 {
+            font-size: 3.8rem;
+            font-weight: 800;
+            line-height: 1.2;
+            background: linear-gradient(145deg, #FFFFFF, #C5B6FF);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .badge-group {
+            display: flex;
+            gap: 12px;
+            margin: 25px 0 20px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: rgba(70, 60, 110, 0.4);
+            backdrop-filter: blur(4px);
+            padding: 5px 16px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            border-left: 2px solid #8A6CFF;
+            color: #DBD0FF;
+        }
+        .hero-desc {
+            font-size: 1.1rem;
+            color: #B9B9D4;
+            max-width: 550px;
+            margin: 20px 0 32px;
+        }
+        .hero-stats {
+            display: flex;
+            gap: 35px;
+            margin-top: 28px;
+        }
+        .stat span:first-child {
+            font-size: 1.9rem;
+            font-weight: 800;
+            color: #CFC2FF;
+        }
+        .hero-right {
+            flex: 0.9;
+            background: rgba(0,0,0,0.35);
+            border-radius: 2rem;
+            padding: 20px;
+            backdrop-filter: blur(8px);
+            border: 1px solid #6A5BCB40;
+        }
+        .mock-menu {
+            background: #0E0E16;
+            border-radius: 20px;
+            padding: 20px;
+            font-family: 'Monaco', monospace;
+            font-size: 0.8rem;
+            color: #D1C9F0;
+            border-left: 4px solid #E9B87B;
+        }
+        .warm-note {
+            background: rgba(245, 180, 100, 0.1);
+            border-radius: 40px;
+            padding: 2px 12px;
+            font-size: 0.7rem;
+            display: inline-block;
+            color: #F0BC86;
+        }
+
+        /* 适配卡片区 - 无位移 */
+        .adapt-section {
+            margin: 80px 0;
+        }
+        .section-title {
+            text-align: center;
+            font-size: 2.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #F0EEFF, #B9ABFF);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .section-sub {
+            text-align: center;
+            color: #9F9FC9;
+            margin-bottom: 55px;
+        }
+        .adapt-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+        }
+        .adapt-card {
+            flex: 1;
+            min-width: 260px;
+            background: rgba(15, 15, 24, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 1.8rem;
+            padding: 32px 24px;
+            text-align: center;
+            border: 1px solid rgba(110, 90, 200, 0.3);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .adapt-card:hover {
+            border-color: rgba(160, 130, 230, 0.7);
+            box-shadow: 0 12px 24px -8px rgba(0,0,0,0.4);
+        }
+        .adapt-card i {
+            font-size: 3rem;
+            background: linear-gradient(145deg, #C9B6FF, #816AE2);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 18px;
+        }
+        .chip {
+            background: #25233A;
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #CBBEFF;
+            margin-top: 15px;
+        }
+
+        /* 鼠标UI流畅操作专区 */
+        .mouse-ui-showcase {
+            margin: 60px 0 80px;
+            background: rgba(10, 10, 20, 0.6);
+            border-radius: 2.5rem;
+            padding: 50px 30px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(130, 100, 230, 0.3);
+        }
+        .feature-mouse-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 35px;
+            justify-content: center;
+            margin-top: 45px;
+        }
+        .mouse-card {
+            flex: 1;
+            min-width: 240px;
+            background: rgba(20, 20, 32, 0.7);
+            backdrop-filter: blur(4px);
+            border-radius: 1.8rem;
+            padding: 28px 20px;
+            text-align: center;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid rgba(150, 130, 250, 0.3);
+        }
+        .mouse-card:hover {
+            border-color: #B08CFF;
+            box-shadow: 0 10px 20px -5px rgba(0,0,0,0.3);
+        }
+        .mouse-card i {
+            font-size: 2.6rem;
+            color: #BAA2FF;
+            margin-bottom: 18px;
+        }
+
+        /* 交互演示区 */
+        .interactive-demo {
+            background: rgba(12, 12, 22, 0.7);
+            border-radius: 2rem;
+            margin: 40px 0;
+            padding: 30px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            border: 1px solid #3A3570;
+        }
+        .demo-area {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin: 25px 0;
+        }
+        .demo-btn {
+            background: #2A2748;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 60px;
+            font-weight: 600;
+            color: #EFE6FF;
+            transition: 0.1s linear;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .demo-btn:active {
+            transform: scale(0.96);
+        }
+        .demo-slider {
+            width: 260px;
+            height: 6px;
+            background: #3A3568;
+            border-radius: 10px;
+            appearance: none;
+        }
+        .demo-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #BDA2FF;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .feedback-text {
+            margin-top: 20px;
+            color: #CABDFF;
+            font-weight: 500;
+        }
+
+        /* UI组件流畅列表 */
+        .ui-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .ui-feature-item {
+            background: rgba(18, 18, 28, 0.8);
+            border-radius: 1.5rem;
+            padding: 22px 25px;
+            width: 250px;
+            text-align: left;
+            border-left: 4px solid #A48CFF;
+            backdrop-filter: blur(4px);
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+        .ui-feature-item:hover {
+            border-left-color: #D4BFFF;
+            background: rgba(30, 30, 48, 0.9);
+        }
+
+        /* 开发者展示区 */
+        .dev-creators {
+            margin: 70px 0;
+            background: rgba(8, 8, 18, 0.6);
+            border-radius: 2rem;
+            padding: 50px 30px;
+            backdrop-filter: blur(6px);
+            border: 1px solid #2F2A5A;
+        }
+        .dev-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 45px;
+            margin-top: 35px;
+        }
+        .dev-card {
+            background: #11111E;
+            border-radius: 1.8rem;
+            padding: 28px 22px;
+            width: 250px;
+            text-align: center;
+            border: 1px solid #2F2A55;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .dev-card:hover {
+            border-color: #9F87F0;
+            box-shadow: 0 8px 18px -6px rgba(0,0,0,0.4);
+        }
+        .dev-avatar {
+            font-size: 3.5rem;
+            color: #B59EFF;
+        }
+        .dev-id {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #D4C6FF;
+        }
+        .qq-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #22223B;
+            padding: 7px 18px;
+            border-radius: 40px;
+            color: #CBB9FF;
+            text-decoration: none;
+            font-weight: 500;
+            margin-top: 12px;
+            transition: 0.2s;
+        }
+        .qq-link:hover {
+            background: #3A3470;
+            color: white;
+        }
+
+        .cta {
+            background: radial-gradient(ellipse at 50% 40%, #1E1B3A, #08080F);
+            border-radius: 2rem;
+            padding: 60px 35px;
+            text-align: center;
+            margin: 50px 0 70px;
+            border: 1px solid #3D3570;
+        }
+
+        footer {
+            border-top: 1px solid #26223F;
+            padding: 35px 0;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            color: #8F8FA8;
+        }
+
+        /* 控制面板模态框样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .control-panel {
+            background: #11111D;
+            border-radius: 2rem;
+            width: 500px;
+            max-width: 90%;
+            border: 1px solid #5A4FBF;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.5);
+            overflow: hidden;
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .control-panel {
+            transform: scale(1);
+        }
+        .panel-header {
+            padding: 22px 28px;
+            background: linear-gradient(135deg, #1E1B3A, #13102A);
+            border-bottom: 1px solid #3A3570;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .panel-header h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #E0D6FF;
+        }
+        .close-panel {
+            background: none;
+            border: none;
+            color: #A89FDF;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .close-panel:hover {
+            color: #FFD966;
+        }
+        .panel-body {
+            padding: 28px;
+        }
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid #2A2748;
+        }
+        .status-label {
+            font-weight: 500;
+            color: #CBCBEF;
+        }
+        .status-value {
+            color: #BDA2FF;
+            font-weight: 600;
+        }
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background: #2A2748;
+            border-radius: 30px;
+            position: relative;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .toggle-switch.active {
+            background: #7B63E8;
+        }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 3px;
+            transition: 0.2s;
+        }
+        .toggle-switch.active::after {
+            left: 21px;
+        }
+        .script-action {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .small-btn {
+            padding: 8px 20px;
+            font-size: 0.85rem;
+            background: #25233A;
+            border: 1px solid #5F4BDE;
+        }
+
+        @media (max-width: 880px) {
+            .hero-left h1 { font-size: 2.4rem; }
+            nav { flex-direction: column; gap: 16px; text-align: center; }
+            .hero { text-align: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="dark-bg"></div>
+<div class="noise-overlay"></div>
+<div class="container">
+    <nav>
+        <div class="logo">AXIS NEO <span>// GTA5 菜单脚本</span></div>
+        <div class="nav-links">
+            <a href="#">首页</a><a href="#">脚本特性</a><a href="#">适配Lexis/Cherax</a><a href="#">流畅演示</a><a href="#">支持</a>
+            <a href="#" class="btn btn-outline" id="controlPanelBtn" style="padding: 7px 20px;"><i class="fas fa-sliders-h"></i> 控制面板</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div class="hero-left">
+            <div class="badge-group">
+                <span class="badge"><i class="fas fa-mouse-pointer"></i> 鼠标优先操控</span>
+                <span class="badge"><i class="fas fa-gamepad"></i> LEXIS + CHERAX 原生适配</span>
+                <span class="badge"><i class="fas fa-bolt"></i> 零延迟响应</span>
+                <span class="badge warm-note"><i class="fas fa-palette"></i> 游戏内暖色调菜单</span>
+            </div>
+            <h1>指尖轻点，<span style="color:#E7C396;">流畅掌控</span><br>GTA5 菜单新体验</h1>
+            <p class="hero-desc">为 Lexis 与 Cherax 打造的轻量级菜单脚本，每一处交互都为鼠标优化。丝滑滚动、即时反馈，让操作成为享受。<strong class="warm-note" style="margin-left: 8px;">游戏内采用暖色调界面，舒适护眼</strong></p>
+            <div style="display: flex; gap: 18px; flex-wrap: wrap;">
+                <button class="btn btn-primary"><i class="fas fa-download"></i> 获取脚本</button>
+                <button class="btn btn-outline"><i class="fas fa-play-circle"></i> 在线演示</button>
+            </div>
+            <div class="hero-stats">
+                <div class="stat"><span>0延迟</span><p>鼠标点击响应</p></div>
+                <div class="stat"><span>双平台</span><p>Lexis & Cherax</p></div>
+                <div class="stat"><span>易操作</span><p>直观UI设计</p></div>
+            </div>
+        </div>
+        <div class="hero-right">
+            <div class="mock-menu">
+                <i class="fas fa-caret-right"></i> 玩家选项 <span style="color:#E9B87B;">(暖色高亮)</span><br>
+                <i class="fas fa-caret-right"></i> 载具菜单 <br>
+                <i class="fas fa-caret-right"></i> 武器库 <br>
+                <i class="fas fa-caret-right"></i> 世界修改 <br>
+                <span style="color:#D6B07A;">→ 鼠标悬停展开，一键执行 | 游戏内界面为暖金色调</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="adapt-section">
+        <div class="section-title">深度适配 · Lexis & Cherax</div>
+        <div class="section-sub">完全兼容双平台，流畅度与稳定性双优</div>
+        <div class="adapt-grid">
+            <div class="adapt-card"><i class="fab fa-uncharted"></i><h3>LEXIS 原生</h3><p>底层指令直通，极低资源占用，鼠标滚动菜单顺滑跟手。</p><div class="chip">认证适配</div></div>
+            <div class="adapt-card"><i class="fas fa-microchip"></i><h3>CHERAX 增强</h3><p>API 深度桥接，交互反馈优化，点击即触发无抖动。</p><div class="chip">极速引擎</div></div>
+            <div class="adapt-card"><i class="fas fa-mouse"></i><h3>鼠标专属优化</h3><p>菜单边缘追踪，滚轮加速度曲线调教，操作行云流水。</p><div class="chip">人体工学设计</div></div>
+        </div>
+    </div>
+
+    <div class="mouse-ui-showcase">
+        <div class="section-title" style="font-size:2.2rem;">🖱️ 为鼠标而生的交互逻辑</div>
+        <div class="section-sub">无延迟点击，精准定位，告别生硬菜单</div>
+        <div class="feature-mouse-grid">
+            <div class="mouse-card"><i class="fas fa-hand-pointer"></i><h4>即时响应</h4><p>鼠标按下瞬间执行，无视觉滞后，快速选择选项。</p></div>
+            <div class="mouse-card"><i class="fas fa-scroll"></i><h4>智能滚轮</h4><p>动态滚轮速度适配，列表浏览如同原生应用般自然。</p></div>
+            <div class="mouse-card"><i class="fas fa-expand-alt"></i><h4>边缘吸附</h4><p>光标靠近菜单自动高亮，减少移动距离，提升效率。</p></div>
+        </div>
+    </div>
+
+    <div class="interactive-demo">
+        <h3 style="color:#D9CDFF;">🎮 鼠标交互模拟 · 直观感受流畅度</h3>
+        <p style="margin-bottom: 12px;">试试下面的控件，体验零延迟反馈与平滑响应</p>
+        <div class="demo-area">
+            <button class="demo-btn" id="clickDemoBtn"><i class="fas fa-mouse-pointer"></i> 点击测试 (即时反馈)</button>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <span>滚动速度模拟:</span>
+                <input type="range" min="0" max="100" value="55" class="demo-slider" id="smoothSlider">
+                <span id="sliderVal" style="min-width: 40px;">55</span>
+            </div>
+        </div>
+        <div class="feedback-text" id="feedbackMsg">点击按钮或拖动滑块 → 体验无延迟鼠标操作感</div>
+    </div>
+
+    <div style="margin: 50px 0;">
+        <div class="section-title">📋 直观菜单 · 简易操控</div>
+        <div class="section-sub">所有功能都通过鼠标轻松访问，无需记忆快捷键</div>
+        <div class="ui-features">
+            <div class="ui-feature-item"><i class="fas fa-tachometer-alt" style="color:#CBB5FF;"></i> <strong>实时状态栏</strong><br>鼠标悬停显示详细信息</div>
+            <div class="ui-feature-item"><i class="fas fa-sliders-h"></i> <strong>拖拽式调节</strong><br>滑块参数实时生效，平滑过渡</div>
+            <div class="ui-feature-item"><i class="fas fa-check-double"></i> <strong>一键启用/禁用</strong><br>点击开关，即时切换功能</div>
+            <div class="ui-feature-item"><i class="fas fa-search"></i> <strong>智能搜索栏</strong><br>快速定位菜单项，减少翻页</div>
+        </div>
+    </div>
+
+    <div class="dev-creators">
+        <div class="section-title" style="font-size:1.9rem;">✨ 创作团队</div>
+        <div class="section-sub">匠心构建流畅菜单体验，随时沟通反馈</div>
+        <div class="dev-grid">
+            <div class="dev-card">
+                <div class="dev-avatar"><i class="fas fa-code"></i></div>
+                <div class="dev-id">Echo</div>
+                <div class="chip" style="background:#2A2748;">核心开发</div>
+                <a href="https://wpa.qq.com/msgrd?v=3&uin=100001&site=qq&menu=yes" target="_blank" class="qq-link"><i class="fab fa-qq"></i> QQ 100001</a>
+            </div>
+            <div class="dev-card">
+                <div class="dev-avatar"><i class="fas fa-paint-brush"></i></div>
+                <div class="dev-id">Kylin</div>
+                <div class="chip" style="background:#2A2748;">UI/UX设计</div>
+                <a href="https://wpa.qq.com/msgrd?v=3&uin=100002&site=qq&menu=yes" target="_blank" class="qq-link"><i class="fab fa-qq"></i> QQ 100002</a>
+            </div>
+            <div class="dev-card">
+                <div class="dev-avatar"><i class="fas fa-shield-alt"></i></div>
+                <div class="dev-id">Void</div>
+                <div class="chip" style="background:#2A2748;">脚本安全</div>
+                <a href="https://wpa.qq.com/msgrd?v=3&uin=100003&site=qq&menu=yes" target="_blank" class="qq-link"><i class="fab fa-qq"></i> QQ 100003</a>
+            </div>
+        </div>
+        <p style="text-align: center; margin-top: 35px; font-size: 0.85rem; color: #A89FDF;"><i class="fas fa-comments"></i> 有任何建议或问题，点击QQ直接联系开发者，我们重视每一次反馈</p>
+    </div>
+
+    <div class="cta">
+        <h3 style="color: #E7D6FF;">让鼠标操控成为享受</h3>
+        <p style="margin: 15px auto; max-width: 560px;">下载 Axis NEO 菜单脚本，即刻在 Lexis 或 Cherax 中获得行云流水的交互体验。<br><span class="warm-note">游戏内菜单为暖色调设计，舒适直观。</span></p>
+        <div class="btn-group" style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
+            <button class="btn btn-primary"><i class="fab fa-discord"></i> 社区讨论</button>
+            <button class="btn btn-outline"><i class="fas fa-download"></i> 立即获取</button>
+            <button class="btn btn-outline"><i class="fas fa-book"></i> 使用文档</button>
+        </div>
+    </div>
+
+    <footer>
+        <div>© 2026 Axis NEO — GTA5 菜单脚本 · 专注鼠标流畅操作 & Lexis/Cherax 适配 | 游戏内暖色调界面</div>
+        <div><i class="fas fa-mouse"></i> 精准操控 · 即刻响应</div>
+    </footer>
+</div>
+
+<!-- 控制面板模态框 -->
+<div class="modal-overlay" id="controlModal">
+    <div class="control-panel">
+        <div class="panel-header">
+            <h3><i class="fas fa-sliders-h"></i> Axis NEO 控制中心</h3>
+            <button class="close-panel" id="closeModalBtn">&times;</button>
+        </div>
+        <div class="panel-body">
+            <div class="status-item">
+                <span class="status-label"><i class="fas fa-check-circle"></i> 脚本运行状态</span>
+                <span class="status-value" id="scriptStatus">🟢 已激活</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label"><i class="fas fa-gamepad"></i> 当前适配平台</span>
+                <span class="status-value">Lexis / Cherax 双模</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label"><i class="fas fa-mouse-pointer"></i> 鼠标流畅增强</span>
+                <div class="toggle-switch active" id="mouseBoostToggle"></div>
+            </div>
+            <div class="status-item">
+                <span class="status-label"><i class="fas fa-palette"></i> 游戏内暖色调UI</span>
+                <div class="toggle-switch active" id="warmUIToggle"></div>
+            </div>
+            <div class="script-action">
+                <button class="btn small-btn" id="reloadScriptBtn"><i class="fas fa-sync-alt"></i> 重载脚本</button>
+                <button class="btn small-btn" id="stopScriptBtn" style="background:#3A2A4A;"><i class="fas fa-stop"></i> 停用脚本</button>
+            </div>
+            <p style="font-size: 0.7rem; text-align: center; margin-top: 24px; color:#8F8FBC;">所有设置实时同步至游戏菜单</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.from(".hero-left", { duration: 0.9, x: -40, opacity: 0, ease: "power2.out" });
+    gsap.from(".hero-right", { duration: 0.9, x: 40, opacity: 0, delay: 0.1, ease: "power2.out" });
+    gsap.from(".badge, .hero-desc, .hero-stats", { duration: 0.8, y: 20, opacity: 0, stagger: 0.08, delay: 0.2 });
+    gsap.from(".adapt-card", { scrollTrigger: { trigger: ".adapt-section", start: "top 75%" }, duration: 0.6, y: 30, opacity: 0, stagger: 0.15 });
+    gsap.from(".mouse-card", { scrollTrigger: { trigger: ".mouse-ui-showcase", start: "top 75%" }, duration: 0.6, y: 25, opacity: 0, stagger: 0.1 });
+    gsap.from(".ui-feature-item", { scrollTrigger: { trigger: ".ui-features", start: "top 80%" }, duration: 0.5, y: 20, opacity: 0, stagger: 0.08 });
+    gsap.from(".dev-card", { scrollTrigger: { trigger: ".dev-creators", start: "top 80%" }, duration: 0.6, scale: 0.96, opacity: 0, stagger: 0.1 });
+
+    // 控制面板逻辑
+    const modal = document.getElementById('controlModal');
+    const openBtn = document.getElementById('controlPanelBtn');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const mouseToggle = document.getElementById('mouseBoostToggle');
+    const warmToggle = document.getElementById('warmUIToggle');
+    const scriptStatusSpan = document.getElementById('scriptStatus');
+    let scriptActive = true;
+
+    function openModal() { modal.classList.add('active'); }
+    function closeModal() { modal.classList.remove('active'); }
+    openBtn.addEventListener('click', (e) => { e.preventDefault(); openModal(); });
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
+
+    mouseToggle.addEventListener('click', () => {
+        mouseToggle.classList.toggle('active');
+        const isActive = mouseToggle.classList.contains('active');
+        console.log(`[控制面板] 鼠标流畅增强: ${isActive ? '启用' : '禁用'}`);
+    });
+    warmToggle.addEventListener('click', () => {
+        warmToggle.classList.toggle('active');
+        const isActive = warmToggle.classList.contains('active');
+        console.log(`[控制面板] 游戏内暖色调UI: ${isActive ? '启用' : '禁用'}`);
+    });
+
+    document.getElementById('reloadScriptBtn').addEventListener('click', () => {
+        if(scriptActive) {
+            alert('🔄 脚本已重载，配置生效。');
+            console.log('[Axis NEO] 脚本重载执行');
+        } else {
+            alert('⚠️ 脚本当前未激活，请先启用脚本。');
+        }
+    });
+    document.getElementById('stopScriptBtn').addEventListener('click', () => {
+        if(scriptActive) {
+            scriptActive = false;
+            scriptStatusSpan.innerHTML = '🔴 已停用';
+            scriptStatusSpan.style.color = '#FF9F8F';
+            alert('⏸️ Axis NEO 脚本已停用，点击重载可重新激活。');
+            console.log('[Axis NEO] 脚本停用');
+        } else {
+            scriptActive = true;
+            scriptStatusSpan.innerHTML = '🟢 已激活';
+            scriptStatusSpan.style.color = '#BDA2FF';
+            alert('✅ Axis NEO 脚本已重新激活。');
+            console.log('[Axis NEO] 脚本激活');
+        }
+    });
+
+    // 鼠标交互演示
+    const clickDemo = document.getElementById('clickDemoBtn');
+    const slider = document.getElementById('smoothSlider');
+    const sliderVal = document.getElementById('sliderVal');
+    const feedback = document.getElementById('feedbackMsg');
+    clickDemo.addEventListener('click', () => {
+        feedback.innerHTML = '✅ 按钮响应: 即时触发 (模拟菜单点击) — 无延迟，完美鼠标反馈。';
+        clickDemo.style.transform = 'scale(0.96)';
+        setTimeout(() => clickDemo.style.transform = '', 120);
+    });
+    slider.addEventListener('input', (e) => {
+        sliderVal.innerText = e.target.value;
+        feedback.innerHTML = `🎯 滚动平滑度模拟: ${e.target.value}% — 菜单滚动将完全跟随鼠标滚轮，毫无迟滞感。`;
+    });
+
+    const allBtns = document.querySelectorAll('.btn:not(#controlPanelBtn)');
+    allBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if(btn.innerText.includes("获取") || btn.innerText.includes("演示")) {
+                alert("🎮 Axis NEO 演示: 鼠标交互极致流畅，全菜单无卡顿。游戏内为暖色调界面。");
+            }
+        });
+    });
+    console.log("%cAxis NEO · GTA5 菜单脚本 | 鼠标UI·流畅易操作 | 适配 Lexis & Cherax | 游戏内暖色调设计", "color:#BDA2FF; font-size:14px; font-weight:bold;");
+</script>
+</body>
+</html>
